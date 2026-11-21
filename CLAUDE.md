@@ -5,7 +5,7 @@ Kontext für Claude Code. gruppix übernimmt Fotos aus der WhatsApp-Gruppe eines
 ## Konventionen
 
 - Sprache: Code, Bezeichner und Kommentare **Englisch**; alles, was Menschen lesen (Mails, Wochenbericht, HA-Texte, Doku), **Deutsch**.
-- Python 3.13, Standardbibliothek bevorzugt; Abhängigkeiten nur in `worker/requirements.txt` (Pillow, pillow-heif, piexif, icalendar, recurring-ical-events, requests, paho-mqtt). ffmpeg/ffprobe kommen aus dem Docker-Image.
+- Python 3.13, Standardbibliothek bevorzugt; Abhängigkeiten nur in `worker/requirements.txt` (Pillow, pillow-heif, piexif, icalendar, recurring-ical-events, requests, paho-mqtt). ffmpeg/ffprobe kommen aus dem Docker-Image. paho-mqtt bleibt unter 2.2: 2.2.0 loggt nach jedem erfolgreichen `publish.multiple` (beim Trennen) `Client is not connected` als ERROR.
 - Konfiguration ausschließlich über Umgebungsvariablen (`gruppix/config.py`, dokumentiert in `.env.example`). Neue Einstellung = Feld in `Config` + `from_env` + Eintrag mit Kommentar in `.env.example`.
 - Datenschutz ist Designvorgabe: keine Telefonnummern/Namen speichern (nur gesalzener Hash), GPS vor jedem Upload entfernen, Texte nie speichern, Quarantäne nur auf der NAS und zeitlich begrenzt.
 - Tests: `cd worker && pyflakes gruppix tests && pytest` (pyflakes findet undefinierte Namen, die pytest ohne Testabdeckung übersieht). Jede Regeländerung (Zuordnung, Filter, Kalender) braucht einen Test in `worker/tests/`.
