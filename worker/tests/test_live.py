@@ -39,6 +39,21 @@ def test_message_key_ignores_wrong_fromme_in_reactions():
     assert message_key("ABC") == "ABC" and message_key(None) is None
 
 
+def test_message_key_keeps_underscores_inside_the_id():
+    chat, lid = "120363000000000000@g.us", "123456789012345@lid"
+    assert message_key(f"false_{chat}_3EB0AA__part__1_{lid}") == "3EB0AA__part__1"
+    assert message_key(f"false_{chat}_3EB0AA__part__2_{lid}") == "3EB0AA__part__2"
+    assert message_key(f"true_{chat}_3EB0AA") == "3EB0AA"            # no participant
+    assert message_key("false_not-a-chat_X") == "false_not-a-chat_X"  # unknown form passes through
+
+
+def test_group_status_updates_are_not_taken_over(live_cfg):
+    body = json.loads(json.dumps(BY_NAME["image_reacted"]))
+    assert tasks_from_webhook(live_cfg, body, 1792012262000)
+    body["payload"]["isGroupStatus"] = True
+    assert tasks_from_webhook(live_cfg, body, 1792012262000) == []
+
+
 def test_tasks_from_captured_payloads(live_cfg):
     kinds = {}
     for name, body in BY_NAME.items():

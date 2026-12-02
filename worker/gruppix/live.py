@@ -68,13 +68,24 @@ _DAY_TOKEN = re.compile(r"^(?:(?P<iso>\d{4}-\d{1,2}-\d{1,2})|(?P<de>\d{1,2}\.\d{
 
 
 def message_key(serialized: str | None) -> str | None:
-    """'false_<chat>@g.us_<ID>_<participant>' → '<ID>'; plain ids pass through."""
+    """'false_<chat>@g.us_<ID>_<participant>' → '<ID>'; plain ids pass through.
+
+    The ID itself may contain underscores (WAHA 2026.11 parses ids with
+    '__part__'), so only the fromMe prefix, the chat and a trailing participant
+    (a JID, recognisable by '@') are cut off; the rest is the ID.
+    """
     if not serialized:
         return None
-    parts = serialized.split("_")
-    if len(parts) >= 3 and parts[0] in ("true", "false"):
-        return parts[2]
-    return serialized
+    from_me, _, rest = serialized.partition("_")
+    if from_me not in ("true", "false") or not rest:
+        return serialized
+    chat, _, rest = rest.partition("_")
+    if "@" not in chat or not rest:
+        return serialized
+    head, sep, last = rest.rpartition("_")
+    if sep and "@" in last:
+        rest = head
+    return rest or serialized
 
 
 def _emoji(text: str) -> str:
@@ -185,8 +196,12 @@ def tasks_from_webhook(cfg: Config, data: dict[str, Any], received_ms: int) -> l
             or not payload.get("hasMedia")
             or not media.get("url")
             or not mimetype.startswith(("image/", "video/"))
+            or payload.get("isGroupStatus")
         ):
-            return []  # texts, album headers, stickers, own messages, other chats
+            # texts, album headers, stickers, own messages, other chats; group status
+            # updates (WAHA 2026.11, sent as group messages) vanish after 24 h by design,
+            # so they are not archived in the gallery
+            return []
         video = (((payload.get("_data") or {}).get("Message") or {}).get("videoMessage") or {})
         if video.get("gifPlayback"):
             return []  # WhatsApp GIF (keyboard GIF search): practically always a meme
