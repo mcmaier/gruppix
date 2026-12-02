@@ -101,6 +101,9 @@ class WebDavSink:
         self._session.auth = (user, password)
         self._session.headers["User-Agent"] = "gruppix"
         self._known_dirs: set[str] = set()
+        # Folders that had been created (or seen) and were gone at the next upload,
+        # e.g. deleted or moved by hand in Nextcloud; recreated, collected for a notice.
+        self.recreated: list[str] = []
 
     @classmethod
     def from_config(cls, cfg: Config) -> WebDavSink:
@@ -113,10 +116,26 @@ class WebDavSink:
     def put(self, local: Path, remote_path: str) -> None:
         directory = remote_path.rsplit("/", 1)[0] if "/" in remote_path else ""
         self._ensure_dir(directory)
-        with local.open("rb") as fh:
-            response = self._session.put(self._url(remote_path), data=fh, timeout=self._timeout)
+        response = self._put(local, remote_path)
+        if response.status_code in (404, 409) and directory:
+            # The folder is cached as existing but was deleted/moved in Nextcloud
+            # meanwhile: forget the cache for this path and create it again.
+            was_known = {d for d in self._ancestors(directory) if d in self._known_dirs}
+            self._known_dirs -= was_known
+            created = self._ensure_dir(directory)
+            self.recreated += [d for d in created if d in was_known and d not in self.recreated]
+            response = self._put(local, remote_path)
         if response.status_code not in (200, 201, 204):
             raise requests.HTTPError(f"PUT {remote_path}: HTTP {response.status_code}", response=response)
+
+    def take_recreated(self) -> list[str]:
+        """Folders recreated since the last call (for a one-time notice)."""
+        folders, self.recreated = self.recreated, []
+        return folders
+
+    def _put(self, local: Path, remote_path: str) -> requests.Response:
+        with local.open("rb") as fh:
+            return self._session.put(self._url(remote_path), data=fh, timeout=self._timeout)
 
     def delete(self, remote_path: str) -> None:
         response = self._session.delete(self._url(remote_path), timeout=self._timeout)
@@ -191,16 +210,25 @@ class WebDavSink:
             path = path[len(self._base_path):]
         return path.strip("/")
 
-    def _ensure_dir(self, directory: str) -> None:
-        parts = [p for p in directory.split("/") if p]
-        for depth in range(1, len(parts) + 1):
-            current = "/".join(parts[:depth])
+    def _ensure_dir(self, directory: str) -> list[str]:
+        """Create missing folders along ``directory``; returns those newly created."""
+        created: list[str] = []
+        for current in self._ancestors(directory):
             if current in self._known_dirs:
                 continue
             response = self._session.request("MKCOL", self._url(current), timeout=self._timeout)
             if response.status_code not in (201, 405):  # 405: collection already exists
                 raise requests.HTTPError(f"MKCOL {current}: HTTP {response.status_code}", response=response)
+            if response.status_code == 201:
+                created.append(current)
             self._known_dirs.add(current)
+        return created
+
+    @staticmethod
+    def _ancestors(directory: str) -> list[str]:
+        """'a/b/c' → ['a', 'a/b', 'a/b/c']"""
+        parts = [p for p in directory.split("/") if p]
+        return ["/".join(parts[:depth]) for depth in range(1, len(parts) + 1)]
 
 
 def _props(entry: ET.Element) -> dict:

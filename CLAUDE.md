@@ -22,7 +22,7 @@ Kontext für Claude Code. gruppix übernimmt Fotos aus der WhatsApp-Gruppe eines
 | `events.py` | iCal laden, Wiederholungen, Titelbereinigung, Ausschluss, De-Duplizierung, Zeitfenster |
 | `media.py` | Aufnahmezeit, Bild (Resize, EXIF, GPS weg, HEIC), Video (ffmpeg) |
 | `db.py` | SQLite, Zustandsmaschine `State`, leichte Migrationen (`_MIGRATIONS`) |
-| `sinks.py` | Nextcloud-WebDAV (PUT/MKCOL/PROPFIND/DELETE, Quota) bzw. `LocalSink` für `--dry-run` |
+| `sinks.py` | Nextcloud-WebDAV (PUT/MKCOL/PROPFIND/DELETE, Quota) bzw. `LocalSink` für `--dry-run`; Ordner-Cache `_known_dirs`: PUT 404/409 in einen gecachten Ordner (in Nextcloud gelöscht/verschoben) → Cache für den Pfad verwerfen, neu anlegen, einmal wiederholen; neu angelegte merkt `recreated`, der Heartbeat meldet sie einmal per `Notifier.info` („Ordner neu angelegt“) |
 | `ingest_export.py` | WhatsApp-Export-ZIP (Android/iOS, DE/EN) |
 | `ingest_drop.py` | Fotografen-Upload-Ordner in Nextcloud |
 | `notify.py` | MQTT (HA-Discovery), SMTP, healthchecks.io; Alarme bei Zustandswechsel, offene Alarme alle 24 h als „Weiterhin offen“ (`remind`, aus dem Heartbeat); `resolve` mit eigenem Text |

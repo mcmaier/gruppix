@@ -392,6 +392,7 @@ sudo diff <(sudo grep -o '^[A-Z0-9_]*=' .env | sort) <(grep -o '^[A-Z0-9_]*=' .e
 | `… nicht erreichbar: Name 'daten.…' nicht auflösbar` dauerhaft | DNS oder Internet der NAS gestört | DSM → Netzwerk → DNS-Server prüfen |
 | `WAHA nicht erreichbar: Verbindung zu 'waha' abgelehnt` | WAHA-Container gestoppt oder startet gerade | `sudo docker compose ps`, ggf. `sudo docker compose up -d` |
 | `WAHA antwortet nicht (Zeitüberschreitung …)` | Host ausgelastet | wird erst nach 3 Fehlversuchen gemeldet, meist harmlos |
+| „Ordner neu angelegt: …“ | ein Termin-Ordner wurde in Nextcloud gelöscht oder verschoben, danach kamen weitere Bilder für diesen Termin | gruppix legt den Ordner für die neuen Bilder wieder an; wurden Ordner absichtlich zusammengelegt, die neuen Bilder von Hand verschieben |
 | „Weiterhin offen: …“ | ein gemeldetes Problem besteht seit über 24 h | wird täglich wiederholt, bis es behoben ist |
 | `WAHA antwortet mit HTTP 401` | API-Schlüssel ungleich | `sudo docker compose up -d --force-recreate waha` |
 | `webhooks.signatures` zeigt `invalid` | `HOOK_HMAC_KEY` geändert, aber nur ein Container neu erstellt | beide neu erstellen: `up -d --force-recreate` |

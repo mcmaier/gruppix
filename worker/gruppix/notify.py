@@ -93,6 +93,11 @@ class Notifier:
             self._send_alert("problem", f"Weiterhin offen: {title}", self._active[key])
         return due
 
+    def info(self, title: str, message: str) -> None:
+        """One-time notice that is not a problem (no alert state, nothing to resolve)."""
+        log.warning("NOTICE %s: %s", title, message)
+        self._send_alert("info", title, message)
+
     def _now(self) -> datetime:
         return datetime.now(self._cfg.tz)
 

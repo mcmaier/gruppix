@@ -215,7 +215,22 @@ class Service:
         if self.live is not None:
             self._sync_alerts("live", "WhatsApp-Übernahme", self.live.problems())
         self.notifier.remind()  # problems still open after a day are sent again
+        self._report_recreated_folders()
         self.notifier.publish_status()
+
+    def _report_recreated_folders(self) -> None:
+        """Folders deleted/moved by hand in Nextcloud that new uploads needed again."""
+        take = getattr(self.nextcloud, "take_recreated", None)
+        folders = take() if take else []
+        if not folders:
+            return
+        lines = "\n".join(f"- {folder}" for folder in folders)
+        self.notifier.info(
+            "Ordner neu angelegt",
+            "Diese Ordner fehlten in Nextcloud (gelöscht oder verschoben) und wurden für neu "
+            f"eingegangene Bilder wieder angelegt:\n{lines}\n\n"
+            "Wurden Ordner absichtlich zusammengelegt, die neuen Bilder bitte von Hand dorthin verschieben.",
+        )
 
     def _waha_check(self) -> str | None:
         now = datetime.now(self.cfg.tz)
